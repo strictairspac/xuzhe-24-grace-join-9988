@@ -47,6 +47,28 @@ API 网关 `http://127.0.0.1:18263`。直接后端端口为 `19263`，数据库�
 | `operator@demo.local` | 读取并提交输入和执行任务 |
 | `admin@demo.local` | 以上权限及读取审计记录 |
 
+## 分页收单与预约核对
+
+置景仓与租赁商各自先报页数，再分几次寄送送抵单和返库验收单；末页可以先到。场务在收齐之前随时可以预约核对，每次寄页或预约都只推进状态，不会提前排队。
+
+| 接口 | 作用 |
+|---|---|
+| `POST /api/intakes` | 按 `batch_key` 预约核对，登记 `label`、双方 `pages_declared`、`partition_count` 与 `build_rows` |
+| `POST /api/intakes/{id}/pages` | 收一张页，带 `side`、`page_number`、`page_count` 与 `slips` |
+| `GET /api/intakes/{id}` | 查看各侧已收页、缺页、重复单号、预约状态与对应任务 |
+| `POST /api/intakes/{id}/schedule` | 收齐后补排或排队失败后重试 |
+| `GET /api/intakes` | 列出预约 |
+
+收单规则：
+
+1. 每张页声明的 `page_count` 必须与预约页数一致；页号必须落在 `1..页数`。
+2. 同一侧同一页原样重试返回 200 且不重复收单；内容变了返回 409，请寄件方重寄。
+3. 单号在同一侧的跨页或同页重复会使该预约停留在 `waiting`，清单给出 `duplicate_slip_ids`。
+4. 缺页、重复单号、两侧都没有单子时预约不排；全部就绪时只排一次，末页同时到达或收齐后再预约也只排这一批一次。
+5. 排队失败时已收的页保留，状态为 `scheduling_failed`；用原预约号 `POST .../schedule` 重试，成功前已收页不丢，运行结果仍然挂在同一预约上。
+
+预约返回的 `run` 与 `GET /api/runs/{run_id}` 相同，可直接用原预约号查询运行结果。
+
 ## 业务交班剧本
 
 1. 访问 `http://127.0.0.1:18263/health`，确认数据库与 worker 就绪。

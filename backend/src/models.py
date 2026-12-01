@@ -49,3 +49,32 @@ audits = Table(
     Column("created_at_ms", BigInteger, nullable=False),
     Index("audit_created", "created_at_ms"),
 )
+intakes = Table(
+    "intake_bookings", metadata,
+    Column("id", String(36), primary_key=True),
+    Column("batch_key", String(32), nullable=False, unique=True),
+    Column("label", String(100), nullable=False),
+    Column("owner", String(160), ForeignKey("users.email"), nullable=False),
+    Column("delivery_page_count", Integer, nullable=False),
+    Column("pickup_page_count", Integer, nullable=False),
+    Column("partition_count", Integer, nullable=False),
+    Column("build_rows", Integer, nullable=False),
+    Column("schedule_error", Text),
+    Column("created_at_ms", BigInteger, nullable=False),
+)
+intake_pages = Table(
+    "intake_pages", metadata,
+    Column("booking_id", String(36), ForeignKey("intake_bookings.id"), primary_key=True),
+    Column("side", String(8), primary_key=True),
+    Column("page_number", Integer, primary_key=True),
+    Column("checksum", String(64), nullable=False),
+    Column("slips", JSON, nullable=False),
+    Column("created_at_ms", BigInteger, nullable=False),
+)
+intake_runs = Table(
+    "intake_runs", metadata,
+    Column("booking_id", String(36), ForeignKey("intake_bookings.id"), primary_key=True),
+    Column("input_id", String(36), ForeignKey("input_batches.id"), nullable=False),
+    Column("run_id", String(36), ForeignKey("runs.id"), nullable=False),
+    Column("created_at_ms", BigInteger, nullable=False),
+)

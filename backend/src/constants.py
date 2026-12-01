@@ -18,6 +18,8 @@ class Action(StrEnum):
     NEW_INPUT = "input.created"
     QUEUE = "run.queued"
     COMPLETE = "run.finished"
+    BOOK_INTAKE = "intake.booked"
+    RECEIVE_PAGE = "intake.page"
 
 
 WRITERS = frozenset({Role.ADMIN, Role.OPERATOR})

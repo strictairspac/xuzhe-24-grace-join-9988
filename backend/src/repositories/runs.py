@@ -10,15 +10,19 @@ from src.repositories.audit import record
 public = [column for column in runs.c if column.name not in {"claim", "lease_at_ms"}]
 
 
-def enqueue(batch_id: str, actor: str):
+def insert_run(connection, batch_id: str, actor: str):
     row = {
         "id": new_id(), "input_id": batch_id, "actor": actor,
         "status": Status.QUEUED, "attempts": 0, "created_at_ms": now_ms(),
     }
-    with engine.begin() as connection:
-        connection.execute(runs.insert().values(**row))
-        record(connection, actor, Action.QUEUE, row["id"])
+    connection.execute(runs.insert().values(**row))
+    record(connection, actor, Action.QUEUE, row["id"])
     return row
+
+
+def enqueue(batch_id: str, actor: str):
+    with engine.begin() as connection:
+        return insert_run(connection, batch_id, actor)
 
 
 def claim_next():

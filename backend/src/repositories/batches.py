@@ -7,15 +7,19 @@ from src.models import inputs
 from src.repositories.audit import record
 
 
-def create_batch(label: str, payload: dict, owner: str):
+def insert_batch(connection, label: str, payload: dict, owner: str):
     row = {
         "id": new_id(), "label": label, "owner": owner, "payload": payload,
         "checksum": checksum(payload), "is_demo": False, "created_at_ms": now_ms(),
     }
-    with engine.begin() as connection:
-        connection.execute(inputs.insert().values(**row))
-        record(connection, owner, Action.NEW_INPUT, row["id"])
+    connection.execute(inputs.insert().values(**row))
+    record(connection, owner, Action.NEW_INPUT, row["id"])
     return row
+
+
+def create_batch(label: str, payload: dict, owner: str):
+    with engine.begin() as connection:
+        return insert_batch(connection, label, payload, owner)
 
 
 def read_batch(batch_id: str):
